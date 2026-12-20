@@ -4,7 +4,7 @@ provider "aws" {
 
 module "vpc" {
   source        = "github.com/ericdahl/tf-vpc"
-  admin_ip_cidr = "${var.admin_cidr}"
+  admin_ip_cidr = var.admin_cidr
 }
 
 
@@ -23,12 +23,12 @@ resource "aws_emr_cluster" "default" {
   log_uri = "s3://${aws_s3_bucket.emr_logs.bucket}/"
 
   ec2_attributes {
-    subnet_id                         = "${module.vpc.subnet_private1}"
-    emr_managed_master_security_group = "${aws_security_group.master.id}"
-    emr_managed_slave_security_group  = "${aws_security_group.slave.id}"
-    service_access_security_group     = "${aws_security_group.service_access.id}"
-    instance_profile                  = "${aws_iam_instance_profile.emr_ec2.arn}"
-    key_name                          = "${var.key_name}"
+    subnet_id                         = module.vpc.subnet_private1
+    emr_managed_master_security_group = aws_security_group.master.id
+    emr_managed_slave_security_group  = aws_security_group.slave.id
+    service_access_security_group     = aws_security_group.service_access.id
+    instance_profile                  = aws_iam_instance_profile.emr_ec2.arn
+    key_name                          = var.key_name
 
   }
 
@@ -51,7 +51,7 @@ resource "aws_emr_cluster" "default" {
 
   ebs_root_volume_size = 100
 
-  tags {
+  tags = {
     Name = "tf-emr"
   }
 
@@ -61,7 +61,7 @@ resource "aws_emr_cluster" "default" {
     args = ["instance.isMaster=true", "echo running on master node"]
   }
 
-  service_role = "${aws_iam_role.emr.arn}"
+  service_role = aws_iam_role.emr.arn
 }
 
 
@@ -82,11 +82,11 @@ data "aws_ami" "freebsd_11" {
 
 
 resource "aws_instance" "jumphost" {
-  ami                    = "${data.aws_ami.freebsd_11.image_id}"
+  ami                    = data.aws_ami.freebsd_11.image_id
   instance_type          = "t2.small"
-  subnet_id              = "${module.vpc.subnet_public1}"
-  vpc_security_group_ids = ["${module.vpc.sg_allow_22}", "${module.vpc.sg_allow_egress}"]
-  key_name               = "${var.key_name}"
+  subnet_id              = module.vpc.subnet_public1
+  vpc_security_group_ids = [module.vpc.sg_allow_22, module.vpc.sg_allow_egress]
+  key_name               = var.key_name
 
   user_data = <<EOF
 #!/usr/bin/env sh
@@ -98,7 +98,7 @@ pkg install -y bash
 chsh -s /usr/local/bin/bash ec2-user
 EOF
 
-  tags {
+  tags = {
     Name = "jumphost"
   }
 }

@@ -1,10 +1,10 @@
 resource "aws_security_group" "service_access" {
-  vpc_id = "${module.vpc.vpc_id}"
+  vpc_id = module.vpc.vpc_id
   name   = "emr-service-access"
 }
 
 resource "aws_security_group_rule" "service_access_egress" {
-  security_group_id = "${aws_security_group.service_access.id}"
+  security_group_id = aws_security_group.service_access.id
 
   type      = "egress"
   protocol  = "all"
